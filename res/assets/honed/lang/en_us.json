@@ -1,0 +1,11 @@
+{
+  "item.honed.whetstone": "Whetstone",
+  "item.honed.whetstone.tooltip": "Right-click a worn tool or weapon with it in your inventory to sharpen it. Each stroke wears the tool's edge down",
+  "item.honed.whetstone.dry": "Use it on water to wet it: wet strokes wear the edge less",
+  "item.honed.whetstone.wet": "Wet: %s strokes",
+  "tooltip.honed.edge": "Edge: %s%%",
+  "tooltip.honed.keen": "Keen: %s",
+  "item.honed.patch_kit": "Armorer's Patch Kit",
+  "item.honed.patch_kit.tooltip": "Right-click worn armor with it in your inventory to patch it. Each patch wears the armor's fit down",
+  "tooltip.honed.fit": "Fit: %s%%"
+}

@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#minecraft:enchantable/mining",
+    "#minecraft:enchantable/weapon",
+    "#minecraft:pickaxes",
+    "#minecraft:axes",
+    "#minecraft:shovels",
+    "#minecraft:hoes",
+    "#minecraft:swords",
+    {"id": "#c:tools", "required": false},
+    {"id": "melded:spear", "required": false}
+  ]
+}

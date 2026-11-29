@@ -1,0 +1,79 @@
+Honed (mod id: honed) - design, agreed 2026-10-22
+
+What it is
+  A whetstone you carry to sharpen tools and weapons in the field. A stroke gives a lot of durability back, but
+  every stroke wears the tool's edge down, so the whetstone can bring it back to less and less of its full
+  durability. A proper repair, by any means (anvil, grindstone, Melded repair kit or planks, other mods), restores
+  the full edge. No new repair mechanics.
+
+Whetstone (moves here from forevercraft_fixes, renamed honed:whetstone)
+  - Recipe: 2 flint + smooth stone, shapeless. 8 uses.
+  - Use: pick it up in the inventory and right-click a damaged tool with it, or the other way round (like a bundle).
+  - What it sharpens: item tag honed:sharpenable.
+
+Edge (the cap)
+  - Every tool starts with a 100% edge. Each stroke first lowers the edge by 5 points, then repairs 50% of full
+    durability, but never past the edge. Floor 50%: from there the whetstone sharpens up to 50% only.
+    Example, broken tool: stroke 1 -> 50% (edge 95), stroke 2 -> 90% (edge 90); a 3rd stroke right away does
+    nothing (the tool is already above the next edge, 85%). Use it below 85%, then a stroke takes it to 85%.
+  - A stroke that would repair nothing (tool already at or above the next edge) does nothing: no edge loss, no
+    whetstone wear. It still takes the right-click (no swapping the tool and the whetstone).
+  - Any other repair resets the edge to 100%, even a partial one: damage going down on a stack that has an edge,
+    while no whetstone stroke is running, removes the edge. Covers anvil repair (the output is a copy of the input),
+    Melded kits and planks, other mods' repairs.
+  - Exception: Mending. XP repair doesn't reset the edge (it would reset it all the time). It may repair past it.
+  - Stored on the stack as data component honed:edge (whole number 50-99; missing = 100, removed on reset).
+
+Durability bar
+  - A dark red segment (about #8B1A1A) grows in from the right end of the bar: the part the whetstone can't
+    restore. Width = 13 px * (100 - edge) / 100. Drawn by a NeoForge item decorator (RegisterItemDecorationsEvent),
+    registered for every item, so it also sits on Melded's own bar.
+  - The bar shows whenever the edge is below 100%, even at full durability (after Mending).
+  - Tooltip, only below 100%: "Edge: 85%".
+
+Keen (1.1.0, built and tested in game 2026-10-23 on Melded tools)
+  - A stroke that sharpens (one that mends something) also makes the tool keen: +25% mining speed and +15% melee
+    damage for the next 10% of its full durability (at least 1 point). Another stroke sets it back to the full 10%;
+    it doesn't stack.
+  - Counted in durability: every point the tool loses, by any means (mining, hits, Liteminer/Effortless at their
+    discounted wear), takes one off. Repairs and Mending neither add nor take any. Not shown on the bar.
+  - Stored on the tool as honed:keen (points left, removed at 0), counted down in ItemStackEdgeMixin where the DAMAGE
+    set already passes. Tooltip under the edge line: "Keen: 24".
+  - Mining speed through PlayerEvent.BreakSpeed (fires on both sides, so the client's mining matches the server);
+    damage through LivingIncomingDamageEvent when a player hits with the keen tool (DamageSource.getWeaponItem).
+    Not attribute modifiers: Melded rewrites a tool's attribute_modifiers every tick.
+
+Wet whetstone (1.1.0, built and tested in game 2026-10-23)
+  - Use the whetstone on water, like filling a bottle: it's wet for its next 4 strokes (wetting again tops it back
+    up to 4). A wet stroke wears the edge 3 points instead of 5, so a tool takes 17 wet strokes to reach the floor
+    instead of 10. Bottle-fill sound; darker texture while wet (item model override); tooltip "Wet: 4 strokes", or
+    a hint to wet it while dry.
+  - Stored on the whetstone as honed:wet (strokes left, removed at 0). A no-op stroke doesn't use it up.
+
+Armorer's Patch Kit (1.2.0, user 2026-10-27; built and tested in game 2026-10-27)
+  - honed:patch_kit, the whetstone's armor sister for armor that levels with Trusty. Recipe: 2 leather + string +
+    copper ingot, shapeless. 8 uses.
+  - Used the same way (carried, right-click a worn piece, or the other way round), on item tag honed:patchable
+    (#minecraft:head_armor, chest_armor, leg_armor, foot_armor).
+  - The same edge, stored as honed:edge and shown as "Fit: 90%" for armor, with the dry whetstone's rules and config:
+    5 points a patch down to 50, half the durability back up to it; a proper repair restores it, Mending doesn't.
+    No keenness and no wetting. Tested: iron helmet at 150/165 damage -> 67 -> 17 (fit 90), third patch waits, kit
+    worn 2, red end on the bar, a full repair removes the fit.
+  - Its own class (PatchKit), not Whetstone.sharpen: Trusty's stroke counter mixes into sharpen, and patches aren't
+    sharpening.
+
+Trusty (from Trusty 1.2.0)
+  Honed knows nothing of Trusty. Trusty counts a tool's strokes and gives deeds for them through an optional mixin
+  into Whetstone.sharpen, like its Melded and Liteminer hooks (see trusty-src/DESIGN.txt).
+
+Config  config/honed/whetstone.json
+  stroke_repair 0.5, edge_loss_per_stroke 5, edge_floor 50
+  1.1: keen_share 0.1, keen_mining_speed 0.25, keen_damage 0.15, wet_strokes 4, wet_edge_loss_per_stroke 3
+
+Not in Honed (stays in forevercraft_fixes for now)
+  Mass-break wear discount (Liteminer, Effortless, Melded) and the Mending share. Honed needs its own small hook on
+  ExperienceOrb.repairPlayerItems only to tell Mending apart from real repairs.
+
+Build
+  honed-src/build.sh, same plain-javac style as forevercraft_fixes-src/build.sh; runs MixinTargetCheck and
+  test/HonedCheck.java (edge maths, stroke example above).

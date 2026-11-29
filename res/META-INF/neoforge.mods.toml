@@ -1,0 +1,19 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "honed"
+version = "1.2.0"
+displayName = "Honed"
+description = '''A whetstone to carry with you: right-click a worn tool or weapon with it in your inventory to sharpen it. Every stroke wears the tool's edge down a little (a red end on its durability bar), so it sharpens back to less each time, down to half. Any proper repair (anvil, grindstone, repair kits, other mods) restores the edge; Mending doesn't. An armorer's patch kit does the same for armor.'''
+
+[[mixins]]
+config = "honed.mixins.json"
+
+[[dependencies.honed]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"

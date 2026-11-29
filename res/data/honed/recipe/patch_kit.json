@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {"item": "minecraft:leather"},
+    {"item": "minecraft:leather"},
+    {"item": "minecraft:string"},
+    {"item": "minecraft:copper_ingot"}
+  ],
+  "result": {"id": "honed:patch_kit", "count": 1}
+}
