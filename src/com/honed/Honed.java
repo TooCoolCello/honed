@@ -24,6 +24,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @Mod(Honed.MOD_ID)
 public final class Honed {
     public static final String MOD_ID = "honed";
+
+    /** Awards one of the mod's advancements (data/honed/advancement): their "done" criterion is only given here. */
+    static void grant(Player player, String id) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer p)) return;
+        var advancement = p.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(MOD_ID, id));
+        if (advancement != null) p.getAdvancements().award(advancement, "done");
+    }
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
 
@@ -58,14 +65,15 @@ public final class Honed {
         // A keen tool mines faster (on both sides, so the client mines at the server's pace) and hits harder. Events, not
         // attribute modifiers: Melded rewrites a tool's attribute_modifiers every tick.
         NeoForge.EVENT_BUS.addListener(PlayerEvent.BreakSpeed.class, event -> {
-            if (event.getEntity().getMainHandItem().has(KEEN.get())) event.setNewSpeed(event.getNewSpeed() * Edge.keenSpeed());
+            ItemStack tool = event.getEntity().getMainHandItem();
+            if (tool.has(KEEN.get())) event.setNewSpeed(event.getNewSpeed() * Head.keenSpeed(tool, event.getEntity().isInWater()));
         });
         // Only the player's own swing: not arrows or thrown tridents (their direct entity is the projectile).
         NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, event -> {
             DamageSource source = event.getSource();
             ItemStack weapon = source.getWeaponItem();
             if (source.getEntity() instanceof Player && source.getDirectEntity() == source.getEntity() && weapon != null && weapon.has(KEEN.get()))
-                event.setAmount(event.getAmount() * Edge.keenDamage());
+                event.setAmount(event.getAmount() * Head.keenDamage(weapon, source.getEntity().isInWater()));
         });
         if (FMLEnvironment.dist.isClient()) HonedClient.register(modBus);
     }

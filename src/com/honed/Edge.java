@@ -5,6 +5,8 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.LoggerFactory;
 
@@ -13,7 +15,8 @@ import org.slf4j.LoggerFactory;
  * down a step (5 points by default, never below 50); any other repair (anvil, grindstone, Melded kits and planks,
  * other mods) brings it back in full, Mending excepted (ItemStackEdgeMixin, MendingKeepsEdgeMixin). Stored on the stack
  * as honed:edge, missing = full. A wet whetstone wears it less. A stroke also leaves the tool keen (honed:keen) for a
- * share of its durability: faster mining, harder hits (Honed). Values in config/honed/whetstone.json.
+ * share of its durability: faster mining, harder hits (Honed). Values in config/honed/whetstone.json. A Melded tool's
+ * head material can bend these rules (Trait).
  */
 public final class Edge {
     public static final int FULL = 100;
@@ -71,6 +74,89 @@ public final class Edge {
         }
     }
 
+    /**
+     * What a tool's head material changes about sharpening and keenness. Head finds the material on the
+     * stack; the maths stays here, free of game classes (HonedCheck runs it without the game). The built-in list
+     * is DEFAULT_TRAITS; config/honed/materials.json, when it exists, replaces the whole list (same shape).
+     *
+     * @param repair       multiplies the share of the tool a stroke mends
+     * @param edgeLoss     multiplies the edge a stroke wears off
+     * @param edgeFloor    the edge never drops below this percent (0 = the whetstone's own floor)
+     * @param keenDuration multiplies how long a stroke leaves the tool keen
+     * @param keenSpeed    multiplies the keen mining speed bonus; keenDamage the keen damage bonus
+     * @param waterKeen    multiplies both keen bonuses while the holder is in water
+     * @param dryAsWet     a dry stroke wears the edge as little as a wet one (it still leaves no keenness)
+     * @param alwaysWet    every stroke counts as wet
+     */
+    public record Trait(double repair, double edgeLoss, int edgeFloor, double keenDuration, double keenSpeed, double keenDamage,
+                        double waterKeen, boolean dryAsWet, boolean alwaysWet) {
+        static final Trait NONE = new Trait(1, 1, 0, 1, 1, 1, 1, false, false);
+    }
+
+    /** A stroke's outcome: the tool's edge and damage after it, and the keen points it leaves (0 = none). */
+    public record Stroke(int edge, int damage, int keen) {
+    }
+
+    private static final String DEFAULT_TRAITS = """
+        {
+          "melded:flint": {"dry_as_wet": true},
+          "melded:copper": {"repair": 1.2},
+          "melded:gold": {"keen_speed": 2.0, "keen_damage": 2.0, "keen_duration": 0.5},
+          "melded:diamond": {"repair": 0.7, "keen_duration": 2.0},
+          "melded:netherite": {"edge_floor": 65},
+          "melded:obsidian": {"keen_damage": 2.0, "edge_loss": 2.0},
+          "melded:quartz": {"keen_duration": 1.5},
+          "melded:prismarine": {"water_keen": 2.0},
+          "melded:blueice": {"always_wet": true}
+        }""";
+
+    private static final class Traits {
+        static final Map<String, Trait> BY_MATERIAL = new HashMap<>();
+        static {
+            Path file = FMLPaths.CONFIGDIR.get().resolve("honed/materials.json");
+            try {
+                read(Files.isRegularFile(file) ? Files.readString(file) : DEFAULT_TRAITS);
+            } catch (IOException | RuntimeException e) {
+                LoggerFactory.getLogger(Edge.class).warn("Honed: couldn't read {}, using the built-in material traits", file, e);
+                BY_MATERIAL.clear();
+                read(DEFAULT_TRAITS);
+            }
+        }
+
+        private static void read(String text) {
+            JsonParser.parseString(text).getAsJsonObject().entrySet().forEach(entry -> {
+                if (!entry.getValue().isJsonObject()) return; // "_comment" and the like
+                JsonObject t = entry.getValue().getAsJsonObject();
+                BY_MATERIAL.put(entry.getKey(), new Trait(number(t, "repair", 1), number(t, "edge_loss", 1), (int) number(t, "edge_floor", 0),
+                    number(t, "keen_duration", 1), number(t, "keen_speed", 1), number(t, "keen_damage", 1), number(t, "water_keen", 1),
+                    t.has("dry_as_wet") && t.get("dry_as_wet").getAsBoolean(), t.has("always_wet") && t.get("always_wet").getAsBoolean()));
+            });
+        }
+
+        private static double number(JsonObject json, String key, double fallback) {
+            return json.has(key) ? Math.clamp(json.get(key).getAsDouble(), 0.0, 100.0) : fallback;
+        }
+    }
+
+    /** The trait of a head material ("melded:flint"); none for "" or a material without one. */
+    static Trait trait(String material) {
+        return material.isEmpty() ? Trait.NONE : Traits.BY_MATERIAL.getOrDefault(material, Trait.NONE);
+    }
+
+    /** What one whetstone stroke does to a tool, with a wet stone or a dry one (Head.stroke). The stroke doesn't help
+     *  when the damage comes back unchanged. */
+    static Stroke stroke(Trait t, int edge, int damage, int maxDamage, boolean wetStone) {
+        return stroke(t, edge, damage, maxDamage, wetStone,
+            Settings.EDGE_LOSS, Settings.WET_EDGE_LOSS, Settings.EDGE_FLOOR, Settings.STROKE_REPAIR, Settings.KEEN_SHARE);
+    }
+
+    static Stroke stroke(Trait t, int edge, int damage, int maxDamage, boolean wetStone, int loss, int wetLoss, int floor, double repair, double keenShare) {
+        boolean wet = wetStone || t.alwaysWet();
+        int after = afterStroke(edge, (int) Math.round((wet || t.dryAsWet() ? wetLoss : loss) * t.edgeLoss()), t.edgeFloor() > 0 ? t.edgeFloor() : floor);
+        return new Stroke(after, damageAfterStroke(damage, maxDamage, after, Math.min(1.0, repair * t.repair())),
+            wet ? keenPoints(maxDamage, keenShare * t.keenDuration()) : 0); // only a wet stroke leaves the tool keen
+    }
+
     /** The edge after one more stroke, with a wet whetstone or a dry one. */
     public static int afterStroke(int edge, boolean wet) {
         return afterStroke(edge, wet ? Settings.WET_EDGE_LOSS : Settings.EDGE_LOSS, Settings.EDGE_FLOOR);
@@ -100,13 +186,25 @@ public final class Edge {
         return share <= 0 ? 0 : Math.max(1, (int) Math.round(maxDamage * share));
     }
 
-    /** What a keen tool's mining speed and melee damage are multiplied by. */
-    public static float keenSpeed() {
-        return 1 + (float) Settings.KEEN_MINING_SPEED;
+    /** Whether a damage change is only the old damage scaled to a new full durability (within a point of rounding),
+     *  as Melded does after a part swap: not a repair, not wear. */
+    public static boolean rescaled(int before, int damage, int oldMax, int newMax) {
+        long scaled = Math.round(before * (double) newMax / oldMax);
+        return Math.abs(damage - Math.clamp(scaled, 0, Math.max(0, newMax - 1))) <= 1;
     }
 
-    public static float keenDamage() {
-        return 1 + (float) Settings.KEEN_DAMAGE;
+    /** Keen points after the tool's full durability changed: the same share of the tool, a point at least. */
+    public static int rescaleKeen(int keen, int oldMax, int newMax) {
+        return Math.max(1, (int) Math.round(keen * (double) newMax / oldMax));
+    }
+
+    /** What a keen tool's mining speed and melee damage are multiplied by. */
+    static float keenSpeed(Trait t, boolean inWater) {
+        return 1 + (float) (Settings.KEEN_MINING_SPEED * t.keenSpeed() * (inWater ? t.waterKeen() : 1));
+    }
+
+    static float keenDamage(Trait t, boolean inWater) {
+        return 1 + (float) (Settings.KEEN_DAMAGE * t.keenDamage() * (inWater ? t.waterKeen() : 1));
     }
 
     /** Strokes a whetstone stays wet for after it's used on water. */

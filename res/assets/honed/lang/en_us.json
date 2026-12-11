@@ -17,5 +17,22 @@
   "emi.category.honed.field_repair": "Field Repair",
   "emi.honed.whetstone": "Pick the whetstone up in your inventory and right-click a worn tool or weapon with it. Each stroke mends half the tool but wears its edge 5%% (the red end of the bar). Wet the whetstone on water, a water cauldron or in the rain: a wet stroke costs less edge and leaves the tool keen (gold on the bar) - faster mining, harder hits - for a while. A real repair restores the edge.",
   "emi.honed.patch_kit": "Pick the patch kit up in your inventory and right-click worn armor with it. Each patch mends half the piece but wears its fit 5%% (the red end of the bar). A real repair restores the fit.",
-  "message.honed.too_sound": "Still in good shape: the patch kit works once it's below %s%%"
+  "message.honed.too_sound": "Still in good shape: the patch kit works once it's below %s%%",
+  "advancements.honed.root.title": "Honed",
+  "advancements.honed.root.description": "Make a whetstone",
+  "advancements.honed.sharpen.title": "Stay Sharp",
+  "advancements.honed.sharpen.description": "Sharpen a worn tool with a whetstone",
+  "advancements.honed.keen.title": "Keen Edge",
+  "advancements.honed.keen.description": "Sharpen a tool with a wet whetstone",
+  "advancements.honed.patch.title": "A Stitch in Time",
+  "advancements.honed.patch.description": "Patch worn armor with a patch kit",
+  "trait.honed.melded.flint": "Flint head: a dry stroke wears no more edge than a wet one",
+  "trait.honed.melded.copper": "Copper head: a stroke mends more",
+  "trait.honed.melded.gold": "Gold head: twice as keen, for half as long",
+  "trait.honed.melded.diamond": "Diamond head: a stroke mends less, keen lasts twice as long",
+  "trait.honed.melded.netherite": "Netherite head: the edge never wears below 65%",
+  "trait.honed.melded.obsidian": "Obsidian head: keen hits twice as hard, strokes wear twice the edge",
+  "trait.honed.melded.quartz": "Quartz head: keen lasts half as long again",
+  "trait.honed.melded.prismarine": "Prismarine head: twice as keen in water",
+  "trait.honed.melded.blueice": "Blue ice head: every stroke counts as wet"
 }

@@ -38,6 +38,30 @@ public class HonedCheck {
         keen.setAccessible(true);
         check((Integer) keen.invoke(null, 250, 0.1) == 25 && (Integer) keen.invoke(null, 1561, 0.1) == 156
             && (Integer) keen.invoke(null, 4, 0.1) == 1 && (Integer) keen.invoke(null, 250, 0.0) == 0, "keen points");
+        // Head material traits: flint's dry stroke costs a wet one's edge and leaves no keenness, blue ice is always
+        // wet, copper mends more, netherite's floor is higher, diamond stays keen twice as long.
+        Class<?> trait = Class.forName("com.honed.Edge$Trait");
+        Method stroke = null;
+        for (Method m : edge.getDeclaredMethods()) if (m.getName().equals("stroke") && m.getParameterCount() == 10) stroke = m;
+        stroke.setAccessible(true);
+        var make = trait.getDeclaredConstructors()[0];
+        Object none = make.newInstance(1.0, 1.0, 0, 1.0, 1.0, 1.0, 1.0, false, false), flint = make.newInstance(1.0, 1.0, 0, 1.0, 1.0, 1.0, 1.0, true, false),
+            ice = make.newInstance(1.0, 1.0, 0, 1.0, 1.0, 1.0, 1.0, false, true), copper = make.newInstance(1.2, 1.0, 0, 1.0, 1.0, 1.0, 1.0, false, false),
+            netherite = make.newInstance(1.0, 1.0, 65, 1.0, 1.0, 1.0, 1.0, false, false), diamond = make.newInstance(0.7, 1.0, 0, 2.0, 1.0, 1.0, 1.0, false, false);
+        check(stroke.invoke(null, none, 100, 100, 100, false, 5, 3, 50, 0.5, 0.1).toString().equals("Stroke[edge=95, damage=50, keen=0]"), "plain dry stroke");
+        check(stroke.invoke(null, none, 100, 100, 100, true, 5, 3, 50, 0.5, 0.1).toString().equals("Stroke[edge=97, damage=50, keen=10]"), "plain wet stroke");
+        check(stroke.invoke(null, flint, 100, 100, 100, false, 5, 3, 50, 0.5, 0.1).toString().equals("Stroke[edge=97, damage=50, keen=0]"), "flint dry stroke");
+        check(stroke.invoke(null, ice, 100, 100, 100, false, 5, 3, 50, 0.5, 0.1).toString().equals("Stroke[edge=97, damage=50, keen=10]"), "blue ice dry stroke");
+        check(stroke.invoke(null, copper, 100, 100, 100, false, 5, 3, 50, 0.5, 0.1).toString().equals("Stroke[edge=95, damage=40, keen=0]"), "copper stroke");
+        check(stroke.invoke(null, netherite, 66, 100, 100, false, 5, 3, 50, 0.5, 0.1).toString().equals("Stroke[edge=65, damage=50, keen=0]"), "netherite floor");
+        check(stroke.invoke(null, diamond, 100, 100, 100, true, 5, 3, 50, 0.5, 0.1).toString().equals("Stroke[edge=97, damage=65, keen=20]"), "diamond wet stroke");
+        Method rescaled = edge.getDeclaredMethod("rescaled", int.class, int.class, int.class, int.class);
+        Method rescaleKeen = edge.getDeclaredMethod("rescaleKeen", int.class, int.class, int.class);
+        check((Boolean) rescaled.invoke(null, 100, 160, 250, 400) && (Boolean) rescaled.invoke(null, 100, 50, 250, 125)
+            && (Boolean) rescaled.invoke(null, 249, 124, 250, 125), "a part swap scales damage up, down, and clamps under the new full");
+        check(!(Boolean) rescaled.invoke(null, 100, 0, 250, 400) && !(Boolean) rescaled.invoke(null, 100, 100, 250, 400),
+            "a repair or an unchanged damage after a new full durability is not a rescale");
+        check((Integer) rescaleKeen.invoke(null, 25, 250, 400) == 40 && (Integer) rescaleKeen.invoke(null, 1, 250, 59) == 1, "keen scales with the tool");
         System.out.println("HonedCheck ok: broken tool sharpens to 50%, 90%, then waits; bar cut 0/1/6 px at 100/95/50;"
             + " 10 dry / 17 wet strokes to the floor; keen 25 on iron, 156 on diamond");
     }

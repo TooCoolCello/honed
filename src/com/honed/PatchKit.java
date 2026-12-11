@@ -46,6 +46,7 @@ public final class PatchKit extends Item {
         if (damage >= armor.getDamageValue()) return true; // HonedClient.strokePreview says why, beside the cursor
         armor.setDamageValue(damage); // a repair, so ItemStackEdgeMixin takes the edge off here...
         armor.set(Honed.EDGE.get(), edge); // ...and the worn one goes on after
+        Honed.grant(player, "patch");
         if (kit.getDamageValue() + 1 >= kit.getMaxDamage()) {
             kit.shrink(1);
             player.playSound(SoundEvents.ITEM_BREAK, 0.8F, 0.9F);

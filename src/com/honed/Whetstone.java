@@ -62,13 +62,13 @@ public final class Whetstone extends Item {
         if (!tool.is(SHARPENABLE)) return false;
         dry(whetstone, player.level());
         int wet = whetstone.getOrDefault(Honed.WET.get(), 0);
-        int edge = Edge.afterStroke(tool.getOrDefault(Honed.EDGE.get(), Edge.FULL), wet > 0);
-        int damage = Edge.damageAfterStroke(tool.getDamageValue(), tool.getMaxDamage(), edge);
-        if (damage >= tool.getDamageValue()) return true; // HonedClient.strokePreview says why, beside the cursor
-        tool.setDamageValue(damage); // a repair, so ItemStackEdgeMixin takes the edge off here...
-        tool.set(Honed.EDGE.get(), edge); // ...and the worn one goes on after
-        int keen = Edge.keenPoints(tool.getMaxDamage());
-        if (wet > 0 && keen > 0) tool.set(Honed.KEEN.get(), keen); // only a wet stroke leaves the tool keen
+        Edge.Stroke stroke = Head.stroke(tool, wet > 0);
+        if (stroke.damage() >= tool.getDamageValue()) return true; // HonedClient.strokePreview says why, beside the cursor
+        tool.setDamageValue(stroke.damage()); // a repair, so ItemStackEdgeMixin takes the edge off here...
+        tool.set(Honed.EDGE.get(), stroke.edge()); // ...and the worn one goes on after
+        if (stroke.keen() > 0) tool.set(Honed.KEEN.get(), stroke.keen()); // only a wet stroke leaves the tool keen (Edge.stroke)
+        Honed.grant(player, "sharpen");
+        if (stroke.keen() > 0) Honed.grant(player, "keen");
         if (wet > 1) whetstone.set(Honed.WET.get(), wet - 1);
         else unwet(whetstone);
         if (whetstone.getDamageValue() + 1 >= whetstone.getMaxDamage()) {

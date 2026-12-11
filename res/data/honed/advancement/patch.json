@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "honed:patch_kit"
+    },
+    "title": {
+      "translate": "advancements.honed.patch.title"
+    },
+    "description": {
+      "translate": "advancements.honed.patch.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "honed:root"
+}

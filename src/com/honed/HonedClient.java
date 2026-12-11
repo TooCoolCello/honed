@@ -102,6 +102,11 @@ final class HonedClient {
                 event.getToolTip().add(Component.translatable(patchable ? "tooltip.honed.patch_below" : "tooltip.honed.sharpen_below", next)
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
+        // What the head material does to sharpening, with the other details under Shift.
+        String material = Head.material(stack);
+        String trait = "trait.honed." + material.replace(':', '.');
+        if (!material.isEmpty() && net.minecraft.client.gui.screens.Screen.hasShiftDown() && net.minecraft.client.resources.language.I18n.exists(trait))
+            event.getToolTip().add(Component.translatable(trait).withStyle(ChatFormatting.GRAY));
         Integer keen = stack.get(Honed.KEEN.get());
         // Keen shows on the durability bar (DurabilityBar); the words only when there's no bar to show it on.
         if (keen != null && !(stack.isDamageableItem() && (stack.isDamaged() || edge != null && edge < Edge.FULL))) event.getToolTip().add(Component.translatable("tooltip.honed.keen", keen).withStyle(ChatFormatting.WHITE));
@@ -139,8 +144,15 @@ final class HonedClient {
         boolean whetstone = kit.getItem() instanceof Whetstone;
         if (!(whetstone ? target.is(Whetstone.SHARPENABLE) : kit.getItem() instanceof PatchKit && target.is(PatchKit.PATCHABLE))) return;
         if (!target.isDamaged()) return;
-        int edge = Edge.afterStroke(target.getOrDefault(Honed.EDGE.get(), Edge.FULL), whetstone && kit.has(Honed.WET.get()));
-        int damage = Edge.damageAfterStroke(target.getDamageValue(), target.getMaxDamage(), edge);
+        int edge, damage;
+        if (whetstone) {
+            Edge.Stroke stroke = Head.stroke(target, kit.has(Honed.WET.get()));
+            edge = stroke.edge();
+            damage = stroke.damage();
+        } else {
+            edge = Edge.afterStroke(target.getOrDefault(Honed.EDGE.get(), Edge.FULL), false);
+            damage = Edge.damageAfterStroke(target.getDamageValue(), target.getMaxDamage(), edge);
+        }
         preview = new Preview(target, damage, edge, damage < target.getDamageValue(), whetstone);
         try {
             // The pose is at the screen's top-left here (the Foreground event).
