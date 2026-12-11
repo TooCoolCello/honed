@@ -32,6 +32,7 @@ Durability bar
   - Tooltip, only below 100%: "Edge: 85%".
 
 Keen (1.1.0, built and tested in game 2026-10-23 on Melded tools)
+  - Since 1.5.4 (user 2026-12-11): only a WET stroke makes the tool keen. A dry stroke mends and leaves keenness as it is.
   - A stroke that sharpens (one that mends something) also makes the tool keen: +25% mining speed and +15% melee
     damage for the next 10% of its full durability (at least 1 point). Another stroke sets it back to the full 10%;
     it doesn't stack.
@@ -49,6 +50,24 @@ Wet whetstone (1.1.0, built and tested in game 2026-10-23)
     instead of 10. Bottle-fill sound; darker texture while wet (item model override); tooltip "Wet: 4 strokes", or
     a hint to wet it while dry.
   - Stored on the whetstone as honed:wet (strokes left, removed at 0). A no-op stroke doesn't use it up.
+
+Field feel (1.4.0 - 1.5.0, user 2026-12-11; built, not yet tested in game)
+  - Drying: a wet whetstone dries wet_dry_seconds (120) after it was last wetted, strokes left or not. Stored as
+    honed:wet_until (game time); checked once a second while carried and before a stroke. Its last 30 s it looks damp
+    (third texture, item property honed:wet = 0.5).
+  - More ways to wet: right-click a water cauldron (the cauldron keeps its water); held in a hand in rain or water.
+  - Stroke preview: with the kit on the cursor over a tool (or the reverse) the tool's own tooltip is drawn beside the
+    cursor through the ItemStack overload, so Obscure Tooltips styles it. On its durability bar the durability a
+    stroke gives back pulses white and the edge it costs pulses red (sine, 1.4 s). Last line: "Right-click to sharpen"
+    (kept short: a long line widens the whole tooltip).
+  - Durability bar: white label, a fixed 120 px (Trusty's level bar too: equal length).
+  - Stroke feedback: sparks off the tool (yellow dry, blue wet, tan for the patch kit) and a white shine across it,
+    drawn in screen space by HonedClient; a wet stroke sounds lower with a drip.
+  - Keen: a small twinkling plus in the slot's top-right corner while the tool is keen.
+    In the tooltip (1.5.2): no "Keen: 24" line; the last of the durability fill is gold for the keen points left and
+    a sparkle (gui sprite honed:keen, PLACEHOLDER) sits by the edge label. The text line stays only with no bar.
+  - EMI: category "Field Repair" (HonedEmi), a page each for whetstone and patch kit with a looping demo: kit picked
+    up, carried onto a worn tool, right-clicked twice.
 
 Armorer's Patch Kit (1.2.0, user 2026-10-27; built and tested in game 2026-10-27)
   - honed:patch_kit, the whetstone's armor sister for armor that levels with Trusty. Recipe: 2 leather + string +

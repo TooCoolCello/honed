@@ -1,5 +1,8 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {"layer0": "honed:item/whetstone"},
-  "overrides": [{"predicate": {"honed:wet": 1}, "model": "honed:item/whetstone_wet"}]
+  "overrides": [
+    {"predicate": {"honed:wet": 0.5}, "model": "honed:item/whetstone_damp"},
+    {"predicate": {"honed:wet": 1}, "model": "honed:item/whetstone_wet"}
+  ]
 }

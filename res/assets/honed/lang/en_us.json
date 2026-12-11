@@ -1,11 +1,21 @@
 {
   "item.honed.whetstone": "Whetstone",
   "item.honed.whetstone.tooltip": "Right-click a worn tool or weapon with it in your inventory to sharpen it. Each stroke wears the tool's edge down",
-  "item.honed.whetstone.dry": "Use it on water to wet it: wet strokes wear the edge less",
-  "item.honed.whetstone.wet": "Wet: %s strokes",
+  "item.honed.whetstone.dry": "Use it on water or a water cauldron, or hold it in the rain, to wet it: wet strokes wear the edge less and leave the tool keen",
+  "item.honed.whetstone.wet": "Wet: %s strokes, until it dries",
   "tooltip.honed.edge": "Edge: %s%%",
+  "tooltip.honed.durability": "Durability: %s / %s",
+  "tooltip.honed.sharpen_preview": "Right-click to sharpen",
+  "tooltip.honed.patch_preview": "Right-click to patch",
   "tooltip.honed.keen": "Keen: %s",
   "item.honed.patch_kit": "Armorer's Patch Kit",
   "item.honed.patch_kit.tooltip": "Right-click worn armor with it in your inventory to patch it. Each patch wears the armor's fit down",
-  "tooltip.honed.fit": "Fit: %s%%"
+  "tooltip.honed.fit": "Fit: %s%%",
+  "tooltip.honed.sharpen_below": "Whetstone works once it's below %s%%",
+  "tooltip.honed.patch_below": "Patch kit works once it's below %s%%",
+  "message.honed.too_sharp": "Still too sharp: the whetstone works once it's below %s%%",
+  "emi.category.honed.field_repair": "Field Repair",
+  "emi.honed.whetstone": "Pick the whetstone up in your inventory and right-click a worn tool or weapon with it. Each stroke mends half the tool but wears its edge 5%% (the red end of the bar). Wet the whetstone on water, a water cauldron or in the rain: a wet stroke costs less edge and leaves the tool keen (gold on the bar) - faster mining, harder hits - for a while. A real repair restores the edge.",
+  "emi.honed.patch_kit": "Pick the patch kit up in your inventory and right-click worn armor with it. Each patch mends half the piece but wears its fit 5%% (the red end of the bar). A real repair restores the fit.",
+  "message.honed.too_sound": "Still in good shape: the patch kit works once it's below %s%%"
 }

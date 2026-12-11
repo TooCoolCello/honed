@@ -2,6 +2,7 @@ package com.honed;
 
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
@@ -37,6 +38,13 @@ public final class Honed {
     /** Strokes a wet whetstone has left before it's dry (Whetstone.use). Synced for its texture. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WET = COMPONENTS.registerComponentType("wet",
         builder -> builder.persistent(ExtraCodecs.POSITIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** The game time a wet whetstone is dry at (Whetstone.dry). Synced so the client's stroke guess matches the server. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> WET_UNTIL = COMPONENTS.registerComponentType("wet_until",
+        builder -> builder.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+
+    /** A stroke's sparks and shine; HonedClient sets it. kind: 0 dry whetstone, 1 wet whetstone, 2 patch kit. */
+    static java.util.function.IntConsumer strokeFx = kind -> {
+    };
 
     public Honed(IEventBus modBus) {
         ITEMS.register(modBus);

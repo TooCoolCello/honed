@@ -38,10 +38,12 @@ public final class Edge {
         static final int WET_STROKES;
         /** ...and wears the edge down this many points a stroke instead of EDGE_LOSS. */
         static final int WET_EDGE_LOSS;
+        /** A wet whetstone dries after this many ticks, strokes left or not (0 = never). */
+        static final int WET_DRY_TICKS;
 
         static {
             double repair = 0.5, keenShare = 0.1, keenSpeed = 0.25, keenDamage = 0.15;
-            int loss = 5, floor = 50, wetStrokes = 4, wetLoss = 3;
+            int loss = 5, floor = 50, wetStrokes = 4, wetLoss = 3, drySeconds = 120;
             Path file = FMLPaths.CONFIGDIR.get().resolve("honed/whetstone.json");
             if (Files.isRegularFile(file)) try {
                 JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
@@ -53,6 +55,7 @@ public final class Edge {
                 if (json.has("keen_damage")) keenDamage = Math.clamp(json.get("keen_damage").getAsDouble(), 0.0, 10.0);
                 if (json.has("wet_strokes")) wetStrokes = Math.clamp(json.get("wet_strokes").getAsInt(), 0, 1000);
                 if (json.has("wet_edge_loss_per_stroke")) wetLoss = Math.clamp(json.get("wet_edge_loss_per_stroke").getAsInt(), 0, FULL);
+                if (json.has("wet_dry_seconds")) drySeconds = Math.clamp(json.get("wet_dry_seconds").getAsInt(), 0, 86400);
             } catch (IOException | RuntimeException e) {
                 LoggerFactory.getLogger(Edge.class).warn("Honed: couldn't read {}, using the defaults", file, e);
             }
@@ -64,6 +67,7 @@ public final class Edge {
             KEEN_DAMAGE = keenDamage;
             WET_STROKES = wetStrokes;
             WET_EDGE_LOSS = wetLoss;
+            WET_DRY_TICKS = drySeconds * 20;
         }
     }
 
@@ -108,6 +112,11 @@ public final class Edge {
     /** Strokes a whetstone stays wet for after it's used on water. */
     public static int wetStrokes() {
         return Settings.WET_STROKES;
+    }
+
+    /** Ticks until a wet whetstone is dry again (0 = it stays wet until its strokes are used). */
+    public static int dryTicks() {
+        return Settings.WET_DRY_TICKS;
     }
 
     /** Pixels at the right end of the durability bar the whetstone can't restore. Rounded like vanilla's bar width, so a

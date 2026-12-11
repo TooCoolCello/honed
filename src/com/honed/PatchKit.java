@@ -43,7 +43,7 @@ public final class PatchKit extends Item {
         if (!armor.is(PATCHABLE)) return false;
         int edge = Edge.afterStroke(armor.getOrDefault(Honed.EDGE.get(), Edge.FULL), false);
         int damage = Edge.damageAfterStroke(armor.getDamageValue(), armor.getMaxDamage(), edge);
-        if (damage >= armor.getDamageValue()) return true;
+        if (damage >= armor.getDamageValue()) return true; // HonedClient.strokePreview says why, beside the cursor
         armor.setDamageValue(damage); // a repair, so ItemStackEdgeMixin takes the edge off here...
         armor.set(Honed.EDGE.get(), edge); // ...and the worn one goes on after
         if (kit.getDamageValue() + 1 >= kit.getMaxDamage()) {
@@ -53,6 +53,7 @@ public final class PatchKit extends Item {
             kit.setDamageValue(kit.getDamageValue() + 1);
         }
         player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.8F, 1.2F);
+        if (player.level().isClientSide()) Honed.strokeFx.accept(2);
         return true;
     }
 
