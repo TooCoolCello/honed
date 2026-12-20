@@ -5,6 +5,7 @@
   "item.honed.whetstone.wet": "Wet: %s strokes, until it dries",
   "tooltip.honed.edge": "Edge: %s%%",
   "tooltip.honed.durability": "Durability: %s / %s",
+  "tooltip.honed.uses": "Uses: %s / %s",
   "tooltip.honed.sharpen_preview": "Right-click to sharpen",
   "tooltip.honed.patch_preview": "Right-click to patch",
   "tooltip.honed.keen": "Keen: %s",

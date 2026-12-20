@@ -141,6 +141,12 @@ public final class Whetstone extends Item {
         whetstone.remove(Honed.WET_UNTIL.get());
     }
 
+    // Its uses show as pips on the slot (HonedClient.decorate), not as the bar.
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return false;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.honed.whetstone.tooltip").withStyle(ChatFormatting.GRAY));

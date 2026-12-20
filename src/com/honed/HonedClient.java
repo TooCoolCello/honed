@@ -12,6 +12,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -24,6 +30,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
@@ -59,6 +66,39 @@ final class HonedClient {
         NeoForge.EVENT_BUS.addListener(RenderTooltipEvent.GatherComponents.class, HonedClient::bar);
         NeoForge.EVENT_BUS.addListener(ContainerScreenEvent.Render.Foreground.class, HonedClient::foreground);
         Honed.strokeFx = HonedClient::strokeFx;
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> drips());
+    }
+
+    /** Water drops falling off a wet (not damp) whetstone in any nearby player's hand: one drop per hand in each
+     *  second-long window, at a hashed tick 5-14 into it, so 0.55-1.45 s apart with no state kept. Vanilla's Particles
+     *  setting thins or drops them (LevelRenderer), and so does its 32-block cutoff. */
+    private static void drips() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused()) return;
+        long time = mc.level.getGameTime();
+        for (Player player : mc.level.players()) {
+            if (player.isInvisible()) continue;
+            for (InteractionHand hand : InteractionHand.values()) {
+                ItemStack stack = player.getItemInHand(hand);
+                if (!stack.is(Honed.WHETSTONE.get()) || wetness(stack) < 1) continue;
+                long key = player.getId() * 2L + hand.ordinal(), t = time + key * 7;
+                if (t % 20 != 5 + Math.floorMod(Mth.murmurHash3Mixer((int) (t / 20) * 31 + (int) key), 10)) continue;
+                HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
+                double side = arm == HumanoidArm.RIGHT ? 1 : -1;
+                Vec3 at;
+                if (player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {
+                    // Just in front of and below the camera on the hand's side, where the held item is on screen.
+                    Vec3 forward = player.getViewVector(1), up = player.getUpVector(1);
+                    at = player.getEyePosition().add(forward.scale(0.7)).add(forward.cross(up).scale(0.35 * side)).add(up.scale(-0.25));
+                } else {
+                    // The hand off the body's turn: a little forward of the shoulder line, at about hip height.
+                    float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
+                    double sin = Mth.sin(yaw), cos = Mth.cos(yaw);
+                    at = player.position().add(-sin * 0.3 - cos * 0.37 * side, player.getBbHeight() * 0.42, cos * 0.3 - sin * 0.37 * side);
+                }
+                mc.level.addParticle(ParticleTypes.FALLING_WATER, at.x, at.y, at.z, 0, 0, 0);
+            }
+        }
     }
 
     private static float wetness(ItemStack stack) {
@@ -79,7 +119,7 @@ final class HonedClient {
         Integer edge = stack.get(Honed.EDGE.get());
         Preview p = preview != null && preview.target == stack ? preview : null;
         // The durability line: bar() swaps it for the drawn bar. Vanilla's own (F3+H) would only repeat it.
-        if (stack.isDamageableItem() && (stack.isDamaged() || edge != null && edge < Edge.FULL)) {
+        if (stack.isDamageableItem() && (stack.isDamaged() || edge != null && edge < Edge.FULL || DurabilityBar.kit(stack))) {
             event.getToolTip().removeIf(line -> line.getContents() instanceof TranslatableContents t && t.getKey().equals("item.durability"));
             // Under the name, or under Trusty's level line when that is there (either mod's listener may run first).
             List<Component> lines = event.getToolTip();
@@ -119,7 +159,7 @@ final class HonedClient {
         Preview p = preview != null && preview.target == stack && preview.helps ? preview : null;
         for (int i = 0; i < elements.size(); i++) {
             if (elements.get(i).left().orElse(null) instanceof Component c && c.getContents() instanceof TranslatableContents t
-                && t.getKey().equals(DurabilityBar.KEY)) {
+                && (t.getKey().equals(DurabilityBar.KEY) || t.getKey().equals(DurabilityBar.USES_KEY))) {
                 elements.set(i, Either.right(p != null ? DurabilityBar.of(stack, p.damage, p.edge) : DurabilityBar.of(stack)));
                 return;
             }
@@ -224,6 +264,19 @@ final class HonedClient {
 
     // On the slot, same render type as vanilla's bar: the edge's red end, and a sparkle while the tool is keen.
     private static boolean decorate(GuiGraphics graphics, Font font, ItemStack stack, int x, int y) {
+        if (DurabilityBar.kit(stack)) {
+            // A used whetstone or patch kit: a pip per use in place of the bar (their isBarVisible is false), in the
+            // bar's colour while that use is left. ponytail: 1 px pips a pixel apart, so up to 8 uses fit the slot.
+            if (!stack.isDamaged()) return false;
+            int uses = Math.min(stack.getMaxDamage(), 8), left = stack.getMaxDamage() - stack.getDamageValue();
+            graphics.pose().pushPose();
+            graphics.pose().translate(0.0F, 0.0F, 200.0F);
+            graphics.fill(RenderType.guiOverlay(), x + 1, y + 13, x + 2 * uses, y + 15, 0xFF000000);
+            for (int i = 0; i < uses; i++)
+                graphics.fill(RenderType.guiOverlay(), x + 1 + 2 * i, y + 13, x + 2 + 2 * i, y + 14, i < left ? 0xFF000000 | stack.getBarColor() : 0xFF3A3A3A);
+            graphics.pose().popPose();
+            return false;
+        }
         Integer edge = stack.get(Honed.EDGE.get());
         int cut = edge == null ? 0 : Edge.barCut(edge);
         boolean keen = stack.has(Honed.KEEN.get());

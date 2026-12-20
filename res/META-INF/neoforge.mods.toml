@@ -4,7 +4,7 @@ license = "MIT"
 
 [[mods]]
 modId = "honed"
-version = "1.7.1"
+version = "1.8.1"
 displayName = "Honed"
 description = '''A whetstone to carry with you: right-click a worn tool or weapon with it in your inventory to sharpen it. Every stroke wears the tool's edge down a little (a red end on its durability bar), so it sharpens back to less each time, down to half. Any proper repair (anvil, grindstone, repair kits, other mods) restores the edge; Mending doesn't. An armorer's patch kit does the same for armor.'''
 

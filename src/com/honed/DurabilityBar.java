@@ -17,8 +17,9 @@ import net.minecraft.world.item.ItemStack;
  * The bar is always BAR_WIDTH long, the same as Trusty's level bar (LevelBar.BAR_WIDTH there).
  * As a stroke's preview (strokeDamage >= 0): a pulsing fill up to where the stroke mends the tool, and a pulsing red
  * piece for the edge that stroke costs. Its own client component too (HonedClient registers the factory).
+ * For a whetstone or patch kit (pips): "Uses 5 / 8" and one pip per use, lit while that use is left.
  */
-record DurabilityBar(int damage, int maxDamage, int edge, boolean armor, int strokeDamage, int strokeEdge, int keen)
+record DurabilityBar(int damage, int maxDamage, int edge, boolean armor, int strokeDamage, int strokeEdge, int keen, boolean pips)
     implements TooltipComponent, ClientTooltipComponent {
     private static final int BAR_WIDTH = 120, GAP = 8;
     private static final int BACK = 0xFF101010, FLASH = 0xFFFF3B3B, ICON = 9;
@@ -35,14 +36,19 @@ record DurabilityBar(int damage, int maxDamage, int edge, boolean armor, int str
     /** The bar for a stack with a stroke's result shown on it. */
     static DurabilityBar of(ItemStack stack, int strokeDamage, int strokeEdge) {
         return new DurabilityBar(stack.getDamageValue(), stack.getMaxDamage(), stack.getOrDefault(Honed.EDGE.get(), Edge.FULL),
-            stack.is(PatchKit.PATCHABLE), strokeDamage, strokeEdge, stack.getOrDefault(Honed.KEEN.get(), 0));
+            stack.is(PatchKit.PATCHABLE), strokeDamage, strokeEdge, stack.getOrDefault(Honed.KEEN.get(), 0), kit(stack));
     }
 
-    /** The text line this bar stands in for; HonedClient swaps the line for the bar by this key. */
-    static final String KEY = "tooltip.honed.durability";
+    /** A whetstone or patch kit: its durability is its uses, shown as pips (here and on the slot, HonedClient.decorate). */
+    static boolean kit(ItemStack stack) {
+        return stack.getItem() instanceof Whetstone || stack.getItem() instanceof PatchKit;
+    }
+
+    /** The text lines this bar stands in for; HonedClient swaps the line for the bar by these keys. */
+    static final String KEY = "tooltip.honed.durability", USES_KEY = "tooltip.honed.uses";
 
     Component label() {
-        return Component.translatable(KEY, maxDamage - damage, maxDamage).withColor(0xFFFFFF);
+        return Component.translatable(pips ? USES_KEY : KEY, maxDamage - damage, maxDamage).withColor(0xFFFFFF);
     }
 
     private Component edgeLabel() {
@@ -76,6 +82,15 @@ record DurabilityBar(int damage, int maxDamage, int edge, boolean armor, int str
         g.drawString(font, label(), x, y, 0xFFFFFF, true);
         g.drawString(font, edgeLabel(), x + width - font.width(edgeLabel()), y, 0xFFFFFF, true);
         if (keen > 0) g.blitSprite(KEEN, x + width - font.width(edgeLabel()) - (font.width(edgeLabel()) > 0 ? 2 : 0) - ICON, y - 1, ICON, ICON);
+        if (pips) {
+            // The bar's length split evenly, a pixel between pips.
+            for (int i = 0; i < maxDamage; i++) {
+                int from = x + i * BAR_WIDTH / maxDamage, to = x + (i + 1) * BAR_WIDTH / maxDamage - 1;
+                g.fill(from, y + 10, to, y + 16, BACK);
+                rows(g, from + 1, to - 1, top, i < maxDamage - damage ? FILL : TRACK, 0xFF);
+            }
+            return;
+        }
         g.fill(x, y + 10, x + BAR_WIDTH, y + 16, BACK);
         rows(g, left, left + inner, top, TRACK, 0xFF);
         int filled = px(maxDamage - damage, maxDamage, inner), kept = px(edge, Edge.FULL, inner);

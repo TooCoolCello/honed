@@ -55,6 +55,9 @@ Field feel (1.4.0 - 1.5.0, user 2026-12-11; built, not yet tested in game)
   - Drying: a wet whetstone dries wet_dry_seconds (120) after it was last wetted, strokes left or not. Stored as
     honed:wet_until (game time); checked once a second while carried and before a stroke. Its last 30 s it looks damp
     (third texture, item property honed:wet = 0.5).
+  - Drips (1.8.1, user 2026-12-13): a wet (not damp) whetstone in any player's hand drips vanilla falling_water, one
+    drop per hand every 0.55-1.45 s (client tick, no networking). First person: in front of and below the camera on the
+    hand's side. Built, not tested in game.
   - More ways to wet: right-click a water cauldron (the cauldron keeps its water); held in a hand in rain or water.
   - Stroke preview: with the kit on the cursor over a tool (or the reverse) the tool's own tooltip is drawn beside the
     cursor through the ItemStack overload, so Obscure Tooltips styles it. On its durability bar the durability a
